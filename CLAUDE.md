@@ -24,6 +24,7 @@ pushing to `main` publishes the live site, and each pull request gets a preview 
 | Hosting and deploys | Vercel dashboard (project `bluebirdwebsite`); notes under "Hosting" in `README.md` |
 | Redirects from old URLs | `redirects` in `vercel.json` (checked by `npm run test:redirects`) |
 | Latest news page (`/news/`) and home page news ticker | Filled automatically from the news API when the site builds: `src/_data/news.js` (API address and parsing), `scripts/summarise-news.mjs` (AI-written summaries; see "AI news summaries" in `README.md`), `src/pages/news.njk` |
+| Login screen in front of `/ai-adoption-insights/` | `middleware.js`; the username and password are Vercel environment variables, never in the repo (it is public). See "AI Adoption Insights login" in `README.md` |
 | Daily rebuild (refreshes the latest news) | `.github/workflows/daily-rebuild.yml`; setup under "Daily rebuild" in `README.md` |
 | Look and feel | `src/assets/css/site.css` (brand tokens are at the top) |
 | Images and PDFs | `src/uploads/YYYY/MM/filename` and reference as `/uploads/YYYY/MM/filename` |
