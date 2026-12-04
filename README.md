@@ -39,6 +39,21 @@ the next deployment. Run `npm run build` then `npm run test:redirects` after cha
 Unknown URLs get the site's `404.html` page automatically. (`amplify.yml` is left over from
 earlier hosting and isn't used by Vercel.)
 
+## AI Adoption Insights login
+
+The dashboard demo at `/ai-adoption-insights/` sits behind a login screen (`middleware.js`,
+a Vercel Routing Middleware that runs before the page is served). The username and password
+are **not** stored in this repository, because the repository is public. They are set in
+Vercel → the bluebirdwebsite project → **Settings → Environment Variables**, for Production
+and Preview:
+
+- `AAI_USERNAME` — the username
+- `AAI_PASSWORD` — the password
+
+Redeploy after adding or changing them. Until both are set, nobody can sign in. Changing the
+password signs everyone out. A sign-in lasts 12 hours; `/ai-adoption-insights/logout` signs
+out. Run `npm run test:login` after changing `middleware.js`.
+
 ## Daily rebuild
 
 The home page news ticker and Latest news page are filled from the news API when the site is built, so
