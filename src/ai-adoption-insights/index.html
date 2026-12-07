@@ -2,6 +2,20 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
+<script>
+  /* Bluebird login (see middleware.js): signs out when this tab is closed. Keep this if the page is re-exported. */
+  (function () {
+    try {
+      if (sessionStorage.getItem("aai_tab")) return;
+      if (/(?:^|;\s*)aai_fresh=1/.test(document.cookie)) {
+        sessionStorage.setItem("aai_tab", "1");
+        document.cookie = "aai_fresh=; Path=/ai-adoption-insights; Max-Age=0; Secure; SameSite=Lax";
+        return;
+      }
+    } catch (e) { return; }
+    location.replace("/ai-adoption-insights/logout");
+  })();
+</script>
 <meta name="robots" content="noindex" />
 <link rel="canonical" href="https://www.ai.gov.au/news-and-insights/reports/ai-adoption-tracker" />
 <meta name="Generator" content="Drupal 11 (http://drupal.org) + GovCMS (http://govcms.gov.au)" />

@@ -4,8 +4,14 @@
 // the Vercel project's environment variables AAI_USERNAME and AAI_PASSWORD (see "AI Adoption
 // Insights login" in README.md). If either is missing, nobody can sign in.
 //
-// Signing in sets a signed cookie that lasts SESSION_HOURS. Changing AAI_PASSWORD signs
-// everyone out.
+// Signing in sets a signed session cookie: it is dropped when the browser is closed, and
+// stops working after SESSION_HOURS even if the browser stays open. Changing AAI_PASSWORD
+// signs everyone out.
+//
+// Closing the tab also signs out: signing in sets a one-minute "aai_fresh" cookie, which a
+// small script at the top of src/ai-adoption-insights/index.html turns into a mark for
+// that tab only (sessionStorage). A tab without the mark is sent to /logout. If the
+// dashboard is re-exported, that script must be put back.
 
 export const config = {
   matcher: ["/ai-adoption-insights", "/ai-adoption-insights/:path*"],
@@ -58,8 +64,10 @@ function readCookie(request, name) {
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
 
-function redirect(location, extra = {}) {
-  return new Response(null, { status: 303, headers: { Location: location, ...NO_STORE, ...extra } });
+function redirect(location, cookies = []) {
+  const headers = new Headers({ Location: location, ...NO_STORE });
+  for (const c of cookies) headers.append("Set-Cookie", c);
+  return new Response(null, { status: 303, headers });
 }
 
 export default async function middleware(request) {
@@ -68,7 +76,10 @@ export default async function middleware(request) {
   const creds = credentials();
 
   if (path === `${BASE}/logout` || path === `${BASE}/logout/`) {
-    return redirect(`${BASE}/`, { "Set-Cookie": `${COOKIE}=; Path=${BASE}; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
+    return redirect(`${BASE}/`, [
+      `${COOKIE}=; Path=${BASE}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
+      `aai_fresh=; Path=${BASE}; Max-Age=0; Secure; SameSite=Lax`,
+    ]);
   }
 
   if (request.method === "POST" && (path === `${BASE}/login` || path === `${BASE}/login/`)) {
@@ -84,9 +95,10 @@ export default async function middleware(request) {
     if (!ok) return loginPage(creds ? "That username or password isn't right. Please try again." : "Sign-in isn't available right now.", 401);
     const expires = Date.now() + SESSION_HOURS * 3600 * 1000;
     const token = await makeToken(creds, expires);
-    return redirect(`${BASE}/`, {
-      "Set-Cookie": `${COOKIE}=${token}; Path=${BASE}; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Lax`,
-    });
+    return redirect(`${BASE}/`, [
+      `${COOKIE}=${token}; Path=${BASE}; HttpOnly; Secure; SameSite=Lax`,
+      `aai_fresh=1; Path=${BASE}; Max-Age=60; Secure; SameSite=Lax`,
+    ]);
   }
 
   if (await validToken(readCookie(request, COOKIE), creds)) {

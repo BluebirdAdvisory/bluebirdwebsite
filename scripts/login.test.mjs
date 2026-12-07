@@ -39,6 +39,21 @@ test("right credentials set a cookie that lets the visitor through", async () =>
   assert.equal(file, undefined);
 });
 
+test("the sign-in cookie ends with the browser, and the tab gets a one-off mark", async () => {
+  const res = await login("test-user", "test&pass");
+  const [session, fresh] = res.headers.getSetCookie();
+  assert.match(session, /^aai_session=/);
+  assert.doesNotMatch(session, /Max-Age|Expires/i);
+  assert.match(fresh, /^aai_fresh=1;.*Max-Age=60/);
+});
+
+test("logout clears both cookies", async () => {
+  const res = await middleware(new Request(`${BASE}/logout`));
+  assert.equal(res.status, 303);
+  const cookies = res.headers.getSetCookie();
+  assert.ok(cookies.every((c) => /Max-Age=0/.test(c)) && cookies.length === 2);
+});
+
 test("tampered or expired cookies are rejected", async () => {
   const forged = `aai_session=${Date.now() + 1e9}.deadbeef`;
   assert.equal((await middleware(new Request(`${BASE}/`, { headers: { cookie: forged } }))).status, 401);

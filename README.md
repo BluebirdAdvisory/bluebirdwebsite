@@ -51,8 +51,10 @@ and Preview:
 - `AAI_PASSWORD` — the password
 
 Redeploy after adding or changing them. Until both are set, nobody can sign in. Changing the
-password signs everyone out. A sign-in lasts 12 hours; `/ai-adoption-insights/logout` signs
-out. Run `npm run test:login` after changing `middleware.js`.
+password signs everyone out. Visitors are signed out when they close the tab or the browser,
+after 12 hours, or at `/ai-adoption-insights/logout`; each new tab needs its own sign-in.
+Closing the tab works through a short script at the top of `src/ai-adoption-insights/index.html`:
+if the dashboard is re-exported from the Annex repo, put that script back. Run `npm run test:login` after changing `middleware.js`.
 
 ## Daily rebuild
 
