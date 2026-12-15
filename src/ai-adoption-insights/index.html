@@ -24,7 +24,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="site/theme/favicon.svg" type="image/svg+xml" />
 
-    <title>AI adoption tracker | National AI Centre (Route A demo)</title>
+    <title>AI adoption tracker | National AI Centre (Wave 1 preview)</title>
     <link rel="stylesheet" media="all" href="site/css/site-0.css" />
 <link rel="stylesheet" media="all" href="site/css/site-1.css" />
 
@@ -34,12 +34,12 @@
 
     
   <link rel="stylesheet" href="components/aat-charts/aat-charts.css">
-<link rel="stylesheet" href="components/ai-adoption-dashboard/ai-adoption-dashboard.css">
+<link rel="stylesheet" href="components/ai-in-business-dashboard/ai-in-business-dashboard.css">
 <link rel="stylesheet" href="theme-additions/css/data-components-layout.css">
 <link rel="stylesheet" href="demo-assets/demo.css">
 </head>
   <body class="path-node page-node-type-content">
-<div class="demo-banner" role="note"><strong>Demonstration only.</strong> A local mock-up of how this feature could appear on ai.gov.au. It uses synthetic data and is not an official Australian Government page.</div>
+<div class="demo-banner" role="note"><strong>Demonstration only.</strong> A local mock-up of how this feature could appear on ai.gov.au. It is not an official Australian Government page.</div>
         <a href="#main-content" class="visually-hidden focusable skip-link">
       Skip to main content
     </a>
@@ -1776,7 +1776,7 @@
 
 <div class="field field--name-node-title field--label-hidden"><h1>AI adoption tracker</h1>
 </div>
-<div class="field field--name-field-subheading field--label-hidden">Explore national data on how businesses engage with artificial intelligence</div>
+<div class="field field--name-field-subheading field--label-hidden">Explore results from the AI in Australian Business survey</div>
 
     </div>
   </div>
@@ -1798,39 +1798,21 @@
               
             <div class="field field--name-field-components"><div class="paragraph paragraph--type-rich-text paragraph--view-mode-default ds-1col clearfix">
   <div class="field field--name-field-body field--label-hidden">
-    <p>The AI adoption tracker shows how Australian small and medium enterprises (SME) are thinking about and using AI.</p>
-    <p>The data reflects responses from different SMEs across industries, business sizes and locations. Use the filters to focus on a business size, industry or state, and switch views with the tabs.</p>
+    <p>The AI in Australian Business survey shows how the organisations that took part are adopting AI and what it is doing for them. Use the tabs to explore each topic, and compare results by industry, business size, location, or state or territory.</p>
+    <p>This is a local preview of Wave 1 results, which are not yet approved for publication.</p>
   </div>
 </div>
 
-<!-- What the Route A paragraph type renders: the ai-adoption-dashboard component (see route_a_widget/component). -->
+<!-- The same paragraph type as Route A, rendering the ai-in-business-dashboard component (see route_a_widget/component). -->
 <div class="paragraph paragraph--type-ai-adoption-dashboard">
-  <section class="aad" id="aad-tracker" data-aad data-src="data/widget.json" data-sync-url="true" aria-label="AI adoption tracker dashboard">
-    <div class="aad__fallback">
-      <p class="aad__status">Loading the dashboard. If it doesn't appear, <a href="data/widget.json">download the data file</a>.</p>
+  <section class="aib" id="aib-tracker" data-aib data-src="data/dashboard.json" data-sync-url="true" aria-label="AI in Australian Business dashboard">
+    <div class="aib__fallback">
+      <p class="aib__status">Loading the dashboard. If it doesn't appear, <a href="data/dashboard.json">download the data file</a>.</p>
     </div>
   </section>
 </div>
 </div>
-<div  class="field field--name-field-next-up">
-            <h2  class="section__title section__title--next-up field__label">Next up</h2>
-  
-      <h3 class="next-up__tile inline-tile"><a href="https://www.ai.gov.au/news-and-insights/reports/ai-adoption-tracker/how-we-collect-data-ai-adoption"><span class="next-up__tile-text inline-tile__text">How we collect data on AI adoption</span>
-      <span class="next-up__tile-icons inline-tile__icons">
-        <span class="next-up__tile-icon inline-tile__icon">
-          <svg class="anx-icon anx-icon--next-up">
-            <use href="#custom-arrow_circle_right"/>
-          </svg>
-        </span>
-        <span class="next-up__tile-icon inline-tile__icon--hover">
-          <svg class="anx-icon anx-icon--next-up">
-            <use href="#custom-arrow_circle_right_filled"/>
-          </svg>
-        </span>
-      </span></a></h3>
-      
-  
-    </div>
+
 
 
         </div>
@@ -2060,6 +2042,6 @@
 
 
   <script src="components/aat-charts/aat-charts.js" defer></script>
-<script src="components/ai-adoption-dashboard/ai-adoption-dashboard.js" defer></script>
+<script src="components/ai-in-business-dashboard/ai-in-business-dashboard.js" defer></script>
 </body>
 </html>

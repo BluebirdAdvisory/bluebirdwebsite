@@ -45,12 +45,19 @@
 
   /* ---------- shared pieces ---------- */
 
-  function createTooltip(host) {
+  // Escape dismisses any open tooltip wherever focus is (WCAG 1.4.13 Content on hover or focus).
+  var openTips = [];
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") openTips.slice().forEach(function (t) { t.hide(); });
+  });
+
+  function createTooltip(host, onHide) {
     var tip = h("div", "aatc-tip", host);
     tip.setAttribute("role", "tooltip");
     tip.hidden = true;
-    return {
+    var api = {
       show: function (x, y, title, rows) {
+        if (openTips.indexOf(api) < 0) openTips.push(api);
         tip.replaceChildren();
         h("div", "aatc-tip__title", tip, title);
         rows.forEach(function (r) {
@@ -67,8 +74,14 @@
         tip.style.setProperty("--x", left + "px");
         tip.style.setProperty("--y", top + "px");
       },
-      hide: function () { tip.hidden = true; }
+      hide: function () {
+        tip.hidden = true;
+        var i = openTips.indexOf(api);
+        if (i >= 0) openTips.splice(i, 1);
+        if (onHide) onHide();
+      }
     };
+    return api;
   }
 
   function legend(host, items, kind) {
@@ -112,7 +125,8 @@
     var valueFmt = opts.format || fmt.pct1;
     if (series.length > 1) legend(host, series.map(function (sr) { return { label: sr.label, color: sr.color }; }), "line");
     var plot = h("div", "aatc-plot", host);
-    var tip = createTooltip(plot);
+    var clearMarks = function () {};
+    var tip = createTooltip(plot, function () { clearMarks(); });
     var live = h("div", "aatc-sr", host);
     live.setAttribute("aria-live", "polite");
     var n = opts.xLabels.length;
@@ -212,7 +226,8 @@
         "aria-label": (opts.ariaLabel || "Line chart") + ". Use the left and right arrow keys to read values for each quarter." }, root);
       var current = n - 1;
 
-      function show(i) {
+      // announce: keyboard and focus only. Pointer movement would flood a screen reader with updates.
+      function show(i, announce) {
         current = i;
         cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
         var rows = [];
@@ -225,28 +240,27 @@
         rows.sort(function (a, b) { return (parseFloat(b.value) || -1) - (parseFloat(a.value) || -1); });
         var top = Math.min.apply(null, series.map(function (sr) { return sr.values[i] == null ? m.t + ph : y(sr.values[i]); }));
         tip.show(x(i), Math.max(m.t + 20, top), opts.xLabels[i], rows);
-        live.textContent = opts.xLabels[i] + ": " + rows.map(function (r) { return r.label + " " + r.value; }).join(", ");
+        if (announce) live.textContent = opts.xLabels[i] + ": " + rows.map(function (r) { return r.label + " " + r.value; }).join(", ");
       }
-      function hide() {
+      clearMarks = function () {
         cross.setAttribute("visibility", "hidden");
         marks.forEach(function (mk) { mk.setAttribute("visibility", "hidden"); });
-        tip.hide();
-      }
+      };
+      function hide() { tip.hide(); }
       hit.addEventListener("pointermove", function (ev) {
         var rect = root.getBoundingClientRect();
         var px = ev.clientX - rect.left;
         var i = n === 1 ? 0 : Math.round(((px - m.l) / pw) * (n - 1));
-        show(Math.min(n - 1, Math.max(0, i)));
+        show(Math.min(n - 1, Math.max(0, i)), false);
       });
       hit.addEventListener("pointerleave", hide);
-      hit.addEventListener("focus", function () { show(current); });
+      hit.addEventListener("focus", function () { show(current, true); });
       hit.addEventListener("blur", hide);
       hit.addEventListener("keydown", function (ev) {
         var keys = { ArrowLeft: -1, ArrowRight: 1 };
-        if (ev.key in keys) { ev.preventDefault(); show(Math.min(n - 1, Math.max(0, current + keys[ev.key]))); }
-        else if (ev.key === "Home") { ev.preventDefault(); show(0); }
-        else if (ev.key === "End") { ev.preventDefault(); show(n - 1); }
-        else if (ev.key === "Escape") { hide(); }
+        if (ev.key in keys) { ev.preventDefault(); show(Math.min(n - 1, Math.max(0, current + keys[ev.key])), true); }
+        else if (ev.key === "Home") { ev.preventDefault(); show(0, true); }
+        else if (ev.key === "End") { ev.preventDefault(); show(n - 1, true); }
       });
     }
 
@@ -265,7 +279,8 @@
     var list = h("ol", "aatc-bars__list", host);
     opts.rows.forEach(function (r, idx) {
       var li = h("li", "aatc-bar" + (r.highlight ? " is-highlight" : "") + (r.muted ? " is-muted" : ""), list);
-      h("span", "aatc-bar__label", li, r.label);
+      var name = h("span", "aatc-bar__label", li, r.label);
+      if (r.highlight) h("span", "aatc-sr", name, " (selected group)");
       var track = h("span", "aatc-bar__track", li);
       if (r.value == null) {
         h("span", "aatc-bar__na", track, "Insufficient data");
@@ -280,9 +295,12 @@
       if (r.delta != null) {
         var cls = r.delta > 0.05 ? " is-up" : r.delta < -0.05 ? " is-down" : "";
         var d = h("span", "aatc-bar__delta" + cls, li);
-        d.textContent = (r.delta > 0.05 ? "▲ " : r.delta < -0.05 ? "▼ " : "") + Math.abs(Math.round(r.delta * 10) / 10).toFixed(1);
-        d.setAttribute("aria-label", fmt.pts(r.delta) + (opts.deltaLabel ? " " + opts.deltaLabel : ""));
-        d.title = fmt.pts(r.delta) + (opts.deltaLabel ? " " + opts.deltaLabel : "");
+        var said = fmt.pts(r.delta) + (opts.deltaLabel ? " " + opts.deltaLabel : "");
+        // Screen readers get words ("up 1.2 pts since ..."), not the triangle symbols.
+        h("span", null, d, (r.delta > 0.05 ? "▲ " : r.delta < -0.05 ? "▼ " : "") + Math.abs(Math.round(r.delta * 10) / 10).toFixed(1))
+          .setAttribute("aria-hidden", "true");
+        h("span", "aatc-sr", d, said);
+        d.title = said;
       }
       li.addEventListener("pointermove", function (ev) {
         var rect = host.getBoundingClientRect();
@@ -292,6 +310,74 @@
         tip.show(ev.clientX - rect.left, ev.clientY - rect.top, r.label, rows);
       });
       li.addEventListener("pointerleave", tip.hide);
+    });
+    if (!REDUCED_MOTION) requestAnimationFrame(function () { host.classList.add("is-ready"); });
+    else host.classList.add("is-ready");
+  }
+
+  /* ---------- grouped bars (a cluster of thin bars per row, one bar per series) ---------- */
+
+  // series: [{ label, legendLabel, color, n, caution, hidden }], drawn in this order in every cluster.
+  // opts.valueLabel (optional) names the percentage in the tooltip, for example "of all answers".
+  // A hidden series has no figures at all (too few responses), so it is named once in a note rather
+  // than leaving the same gap in every cluster. rows: [{ label, values: [number|null per series] }].
+  function groupedBars(host, opts) {
+    host.replaceChildren();
+    host.classList.add("aatc", "aatc-gbars");
+    var valueFmt = opts.format || fmt.pct0;
+    var mark = opts.cautionMark || "*";
+    var naText = opts.naText || "Not shown";
+    var shown = [];
+    opts.series.forEach(function (sr, k) { if (!sr.hidden) shown.push(k); });
+    var peak = 0;
+    opts.rows.forEach(function (r) { shown.forEach(function (k) { if (r.values[k] > peak) peak = r.values[k]; }); });
+    var max = opts.max || niceMax(peak);
+
+    if (opts.series.length > 1) {
+      legend(host, shown.map(function (k) { var sr = opts.series[k]; return { label: sr.legendLabel || sr.label, color: sr.color }; }), "box");
+    }
+    var hidden = opts.series.filter(function (sr) { return sr.hidden; });
+    if (hidden.length) {
+      h("p", "aatc-gbars__note", host, (opts.hiddenNote || naText) + ": " + hidden.map(function (sr) { return sr.label; }).join("; ") + ".");
+    }
+    if (opts.series.some(function (sr) { return sr.caution && !sr.hidden; })) {
+      h("p", "aatc-gbars__note", host, mark + " " + (opts.cautionNote || "Small sample. Interpret with care."));
+    }
+
+    var tip = createTooltip(host);
+    var list = h("ol", "aatc-gbars__list", host);
+    opts.rows.forEach(function (r, idx) {
+      var li = h("li", "aatc-gbar", list);
+      h("span", "aatc-gbar__label", li, r.label);
+      var cluster = h("ul", "aatc-gbar__cluster", li);
+      shown.forEach(function (k) {
+        var sr = opts.series[k], v = r.values[k];
+        var item = h("li", "aatc-gbar__item", cluster);
+        // The drawn bar and its label are hidden from screen readers, which get one sentence per bar instead.
+        var vis = h("span", "aatc-gbar__vis", item);
+        vis.setAttribute("aria-hidden", "true");
+        if (v == null) {
+          h("span", "aatc-bar__na", vis, naText);
+        } else {
+          // Nothing is drawn for exactly 0, so a zero never looks like a small share; its label still says 0%.
+          if (v > 0) {
+            var fill = paint(h("span", "aatc-gbar__fill", vis), "--c", sr.color);
+            fill.style.setProperty("--w", Math.max(0.5, (v / max) * 100).toFixed(2) + "%");
+            fill.style.setProperty("--delay", REDUCED_MOTION ? "0ms" : (idx * 25) + "ms");
+          }
+          h("span", "aatc-gbar__value", vis, valueFmt(v) + (sr.caution ? mark : ""));
+        }
+        h("span", "aatc-sr", item, sr.label + ": " + (v == null ? naText : valueFmt(v) + (sr.caution ? ", " + (opts.cautionNote || "small sample") : "")));
+        item.addEventListener("pointermove", function (ev) {
+          var rect = host.getBoundingClientRect();
+          // valueLabel says what the % is of ("of all answers"), as barList's tooltip does.
+          var rows = [{ color: sr.color, box: true, label: opts.valueLabel && v != null ? opts.valueLabel + " (" + sr.label + ")" : sr.label, value: v == null ? naText : fmt.pct1(v) }];
+          if (sr.n != null) rows.push({ label: opts.nLabel || "responses", value: fmt.int(sr.n) });
+          if (sr.caution) rows.push({ label: opts.cautionNote || "Small sample", value: mark });
+          tip.show(ev.clientX - rect.left, ev.clientY - rect.top, r.label, rows);
+        });
+        item.addEventListener("pointerleave", tip.hide);
+      });
     });
     if (!REDUCED_MOTION) requestAnimationFrame(function () { host.classList.add("is-ready"); });
     else host.classList.add("is-ready");
@@ -309,6 +395,7 @@
       .map(function (sg) { return { label: sg.label, color: sg.color }; }), "box");
     var tip = createTooltip(host);
     var body = h("div", "aatc-stack__rows" + (div ? " is-diverging" : ""), host);
+    body.setAttribute("role", "list"); // so a screen reader can step through the bars one row at a time
 
     var maxLeft = 0, maxRight = 0;
     if (div) {
@@ -324,11 +411,18 @@
 
     opts.rows.forEach(function (r) {
       var row = h("div", "aatc-stack__row" + (r.highlight ? " is-highlight" : ""), body);
+      row.setAttribute("role", "listitem");
       var head = h("div", "aatc-stack__head", row);
-      h("span", "aatc-stack__label", head, r.label);
+      var name = h("span", "aatc-stack__label", head, r.label);
+      if (r.highlight) h("span", "aatc-sr", name, " (selected group)");
       if (excluded != null && r.values) h("span", "aatc-stack__aside", head, segs[excluded].label + " " + fmt.pct0(r.values[excluded]));
       var bar = h("div", "aatc-stack__bar", row);
       if (!r.values) { h("span", "aatc-bar__na", bar, "Insufficient data"); return; }
+      // The drawn bar is hidden from screen readers, which get every segment as text instead.
+      bar.setAttribute("aria-hidden", "true");
+      h("span", "aatc-sr", row, segs.map(function (sg, i) {
+        return i === excluded ? null : sg.label + " " + fmt.pct1(r.values[i]);
+      }).filter(Boolean).join(", "));
 
       var order, starts = {};
       if (div) {
@@ -468,6 +562,7 @@
     palettes: palettes,
     lineChart: lineChart,
     barList: barList,
+    groupedBars: groupedBars,
     stackedBars: stackedBars,
     sparkline: sparkline,
     dataTable: dataTable,
